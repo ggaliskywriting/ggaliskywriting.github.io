@@ -19,12 +19,13 @@
             It prints a small credit line at the end of the entry.
      tags   optional. tags: ["private", "yosemite"] — shown as small chips
             next to the date, and used to group locked entries (below).
-     place  optional. Draws a small map above the entry:
+     place  optional. Draws a small map above the entry: the US state the
+            spot is in, in satellite imagery, with a dot on the spot.
             place: { name: "El Capitan, Yosemite Valley",
-                     lat: 37.7340, lon: -119.6376, zoom: 11 }
+                     lat: 37.7340, lon: -119.6376 }
             Right-click a spot in Google Maps and the numbers it copies are
-            lat then lon, in that order. Higher zoom = closer in; 11 shows a
-            valley, 14 shows a neighbourhood, 8 shows a whole region.
+            lat then lon, in that order. The state is worked out from the
+            numbers; add state: "California" to pick it yourself.
 
    ── EXTRA FIELDS BY TYPE ──────────────────────────────────────────────
      photos        photos: [...]   cols: 1|2|3
@@ -108,7 +109,7 @@ window.ENTRIES = [
     bg: PALETTE.ember,
     slug: 'nose-a-little-faster',
     dropcap: true,
-    place: { name: 'El Capitan, Yosemite Valley', lat: 37.7340, lon: -119.6376, zoom: 11 },
+    place: { name: 'El Capitan, Yosemite Valley', lat: 37.7340, lon: -119.6376 },
     source: { name: 'Mountain Project', url: 'https://www.mountainproject.com/forum/topic/203913757/the-nose-but-a-little-faster' },
     body: `
       In a jumble of ropes, swollen fingers, and random monkey yells, Oscar, a
@@ -266,7 +267,7 @@ window.ENTRIES = [
     bg: PALETTE.meadow,
     slug: 'upward-flow',
     dropcap: true,
-    place: { name: 'North Dome, Yosemite Valley', lat: 37.7556, lon: -119.5589, zoom: 11 },
+    place: { name: 'North Dome, Yosemite Valley', lat: 37.7556, lon: -119.5589 },
     source: { name: 'Mountain Project', url: 'https://www.mountainproject.com/forum/topic/203744710/upward-flow' },
     body: `
       On May 25th my friend Oscar and I climbed the South Face of North Dome.
@@ -368,7 +369,7 @@ window.ENTRIES = [
     bg: PALETTE.pine,
     slug: 'also-galactic-hitchhiker',
     dropcap: true,
-    place: { name: 'Glacier Point Apron, Yosemite Valley', lat: 37.7277, lon: -119.5765, zoom: 11 },
+    place: { name: 'Glacier Point Apron, Yosemite Valley', lat: 37.7277, lon: -119.5765 },
     source: { name: 'Mountain Project', url: 'https://www.mountainproject.com/forum/topic/203064266/also-galactic-hitchhiker' },
     body: `
       Both Austin and I realized we were writing the same trip report and
@@ -504,7 +505,7 @@ window.ENTRIES = [
     bg: PALETTE.slate,
     slug: 'nose-all-the-pitches',
     dropcap: true,
-    place: { name: 'El Capitan, Yosemite Valley', lat: 37.7340, lon: -119.6376, zoom: 11 },
+    place: { name: 'El Capitan, Yosemite Valley', lat: 37.7340, lon: -119.6376 },
     source: { name: 'Mountain Project', url: 'https://www.mountainproject.com/forum/topic/200921043/the-nose-but-all-the-pitches' },
     body: `
       My climbing partner (Bailey) and I climbed the Nose over 7 days (8 if
@@ -855,7 +856,7 @@ window.ENTRIES = [
     bg: PALETTE.fog,
     slug: 'royal-arches',
     dropcap: true,
-    place: { name: 'Royal Arches, Yosemite Valley', lat: 37.7478, lon: -119.5665, zoom: 11 },
+    place: { name: 'Royal Arches, Yosemite Valley', lat: 37.7478, lon: -119.5665 },
     source: { name: 'Mountain Project', url: 'https://www.mountainproject.com/forum/topic/126034706/royal-arches-4-20' },
     body: `
       I've been wanting to climb Royal Arches since the first time I started

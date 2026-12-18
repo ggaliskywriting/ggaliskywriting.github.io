@@ -9,7 +9,7 @@
   --paper:      rgba(252,250,246,.74);
   --paper-edge: rgba(253,252,250,.55);
   --hairline:   rgba(42,44,40,.16);
-  --rail-w:     186px;
+  --rail-w:     260px;
   --measure:    34rem;       /* comfortable reading width */
   --r-lg:       14px;
   --r-md:       9px;
@@ -84,7 +84,7 @@ a:hover{ text-decoration-color:currentColor }
   z-index:-2;
   pointer-events:none;
   overflow:hidden;
-  opacity:.3;
+  opacity:.55;
 }
 #blobs span{
   position:absolute;
@@ -92,6 +92,7 @@ a:hover{ text-decoration-color:currentColor }
   filter:blur(90px);
   mix-blend-mode:soft-light;
   animation:drift linear infinite alternate;
+  transition:background-color 2.4s ease;
 }
 @keyframes drift{
   from{ transform:translate3d(0,0,0) scale(1) }
@@ -119,23 +120,13 @@ a:hover{ text-decoration-color:currentColor }
   padding:10vh 8vw 6vh;
   max-width:1100px;
 }
-.hero-kicker{
-  font-size:.8rem; letter-spacing:.34em; text-transform:uppercase;
-  color:var(--ink-soft); margin:0 0 1.1rem;
+.hero-title{
+  font-weight:700;
+  font-size:clamp(2.4rem,6vw,4.6rem);
+  line-height:1;
+  letter-spacing:-.04em;
+  margin:0;
 }
-.hero-sub{
-  font-weight:400;
-  font-size:clamp(1.15rem,2.2vw,1.6rem);
-  line-height:1.3;
-  letter-spacing:-.01em;
-  max-width:33rem; color:var(--ink-soft); margin:0;
-}
-.hero-scroll{
-  margin-top:2.6rem; font-size:.78rem; letter-spacing:.3em;
-  text-transform:uppercase; color:var(--ink-soft);
-  animation:bob 2.6s var(--ease) infinite;
-}
-@keyframes bob{ 0%,100%{transform:translateY(0);opacity:.5} 50%{transform:translateY(7px);opacity:1} }
 
 /* ============================================================
    LAYOUT: rail + feed
@@ -149,6 +140,23 @@ a:hover{ text-decoration-color:currentColor }
   align-items:start;
 }
 
+/* ---------- MAP UNDER THE DIALS ----------
+   Wherever the rail stands upright beside the feed, each entry's map
+   moves out of the text and into the rail, under the title. All the
+   cards share one grid cell, so they stack and crossfade in place.
+   ------------------------------------------ */
+
+.rail-map{ display:grid; margin-top:1.2rem }
+.rail-card{ grid-area:1 / 1; will-change:transform,opacity }
+.rail-card .place{ margin:0; zoom:.7 }
+.rail-card .place-map{ max-width:none }
+@media (min-width:721px){
+  .entry .place{ display:none }
+}
+@media (max-width:720px){
+  .rail-map{ display:none }
+}
+
 /* ---------- TIMELINE DIALS ----------
    Three reels — year / month / day — that slide under one fixed readout
    window. Each reel has a different number of cells, so they travel at
@@ -159,6 +167,18 @@ a:hover{ text-decoration-color:currentColor }
   position:sticky; top:0;
   height:100vh;
   display:flex; align-items:center;
+}
+/* a machined dark bar between the rail and the entries */
+.rail::after{
+  content:"";
+  position:absolute; top:7vh; bottom:7vh; right:-1.6vw;
+  width:3px;
+  border-radius:3px;
+  background:linear-gradient(to right,#0e0e0e,#3a3a3a 45%,#8a8a86 55%,#2a2a2a 70%,#0e0e0e);
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);
+          mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);
+  box-shadow:1px 0 0 rgba(253,252,250,.35);
+  pointer-events:none;
 }
 .rail-body{
   display:flex; align-items:center;
@@ -175,21 +195,23 @@ a:hover{ text-decoration-color:currentColor }
 .scrub{
   flex:none;
   height:54vh;
-  padding:0 7px 0 16px;       /* right: handle overhang.  left: the dots */
+  padding:0 7px 0 32px;       /* right: handle overhang.  left: the dots and their bands */
   display:flex; align-items:stretch;
   touch-action:none;          /* we handle the drag ourselves */
   user-select:none;
 }
 .scrub-track{
   position:relative;
-  width:2px;
-  border-radius:2px;
-  background:var(--hairline);
+  width:8px;
+  border-radius:4px;
+  background-color:var(--hairline);
+  box-shadow:inset 0 0 0 1px rgba(42,44,40,.14);
   cursor:pointer;
 }
 /* Anchored at the bottom, the past end of the upright track, and grown
    upwards to meet the handle. */
 .scrub-fill{
+  display:none;
   position:absolute; left:0; bottom:0; width:100%;
   height:0;
   border-radius:2px;
@@ -199,31 +221,25 @@ a:hover{ text-decoration-color:currentColor }
 
 /* one dot per entry, off to the left of the line */
 .scrub-ticks{ position:absolute; inset:0 }
+/* --near (0..1, set per frame by app.js) is how close each dot is to where
+   you're reading. Far off it's a small dot; as you approach it stretches
+   out to the left into a band, so the detents swell gradually rather than
+   switching over. */
 .scrub-ticks i{
+  --near:0;
+  --dot:5px;
   position:absolute;
   right:calc(100% + 8px);
-  width:5px; height:5px;
+  width:calc(var(--dot) + 22px * var(--near));
+  height:calc(var(--dot) - (var(--dot) - 3px) * var(--near));
   transform:translateY(-50%);
-  border-radius:50%;
+  border-radius:3px;
   background:var(--ink);
-  opacity:.26;
-  transition:width .22s var(--ease),height .22s var(--ease),
-             right .22s var(--ease),opacity .22s,box-shadow .22s;
+  opacity:calc(.26 + .74 * var(--near));
+  box-shadow:0 0 0 calc(2px * var(--near)) rgba(253,252,250,calc(.6 * var(--near)));
 }
 .scrub-ticks i:hover{ opacity:.55 }
-.scrub-ticks.is-dense i{
-  right:calc(100% + 9px);
-  width:3px; height:3px;
-  opacity:.2;
-}
-/* the one you're reading. The paper-coloured halo keeps it legible
-   whatever colour the page has faded to behind it. */
-.scrub-ticks i.is-here{
-  right:calc(100% + 7px);
-  width:7px; height:7px;
-  opacity:1;
-  box-shadow:0 0 0 2.5px rgba(253,252,250,.7);
-}
+.scrub-ticks.is-dense i{ --dot:3px }
 
 .scrub-handle{
   position:absolute; left:50%; top:0;
@@ -260,55 +276,45 @@ a:hover{ text-decoration-color:currentColor }
 .scrub.is-dragging .scrub-handle::after{ opacity:1 }
 
 .dials{
-  --cell-h:26px;
-  --dial-h:130px;              /* 5 cells — kept compact */
+  --cell-h:30px;
+  --dial-h:150px;              /* 5 cells */
   flex:1 1 auto; min-width:0;
   user-select:none;
 }
 
 .dial-caps{
+  position:relative; z-index:3;
   display:grid;
   grid-template-columns:1.25fr 1fr .8fr;
   gap:.28rem;
-  margin:0 0 .4rem;
-  font-size:.5rem;
+  margin:0 0 -.55rem;
+  padding-left:.3rem;
+  font-size:.58rem;
+  font-weight:700;
   letter-spacing:.14em;
   text-transform:uppercase;
-  color:var(--ink-soft);
-  opacity:.5;
+  color:var(--ink);
 }
 
+/* Floating type: no housing at all. The values drift past and fade out
+   above and below, and one ink hairline marks the one you're on. */
 .dial-stack{
   position:relative;
   display:grid;
   grid-template-columns:1.25fr 1fr .8fr;
   gap:.28rem;
   height:var(--dial-h);
-  border-top:1px solid var(--hairline);
-  border-bottom:1px solid var(--hairline);
 }
 
-/* the fixed readout slot the reels pass through */
+/* the fixed reading line the reels pass over */
 .dial-window{
   position:absolute; left:-.35rem; right:-.35rem;
   top:50%; height:var(--cell-h);
   transform:translateY(-50%);
-  border-top:1px solid rgba(42,44,40,.4);
-  border-bottom:1px solid rgba(42,44,40,.4);
-  background:linear-gradient(to right,rgba(253,252,250,.5),rgba(253,252,250,.14));
+  border-bottom:1px solid var(--ink);
   pointer-events:none;
   z-index:2;
 }
-.dial-window::before,
-.dial-window::after{            /* little machined notches, left and right */
-  content:"";
-  position:absolute; top:50%;
-  width:4px; height:4px;
-  transform:translateY(-50%) rotate(45deg);
-  background:var(--ink);
-}
-.dial-window::before{ left:-2px }
-.dial-window::after { right:-2px }
 
 .dial{
   position:relative;
@@ -317,7 +323,6 @@ a:hover{ text-decoration-color:currentColor }
   -webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);
           mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 70%,transparent);
 }
-.dial + .dial{ border-left:1px solid var(--hairline) }
 
 .reel{
   list-style:none; margin:0; padding:0;
@@ -336,30 +341,30 @@ a:hover{ text-decoration-color:currentColor }
   cursor:pointer;
   font-family:var(--font-mono);
   font-variant-numeric:tabular-nums lining-nums;
-  font-size:.72rem;
+  font-size:.84rem;
   letter-spacing:.01em;
   color:var(--ink);
+  transform-origin:left center;
   white-space:nowrap;
   transition:color .3s;
 }
-.dial[data-unit="month"] .cell button{ font-size:.64rem; letter-spacing:.04em }
-.dial[data-unit="day"]   .cell button{ font-size:.68rem }
+.dial[data-unit="month"] .cell button{ font-size:.74rem; letter-spacing:.04em }
+.dial[data-unit="day"]   .cell button{ font-size:.78rem }
 
 /* opacity + scale are set per-frame by app.js to fake a cylinder */
 .cell.is-read button{ font-weight:700 }
 .cell button:hover{ color:#b06c34 }
 
 .dial-readout{
-  margin:.5rem 0 0;
-  font-size:.54rem;
+  margin:.8rem 0 0;
+  font-size:.62rem;
+  font-weight:700;
   letter-spacing:.13em;
+  line-height:1.45;
   text-transform:uppercase;
   color:var(--ink-soft);
   min-height:1.4em;
-  opacity:.7;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  overflow-wrap:break-word;
 }
 
 /* ============================================================
@@ -384,6 +389,24 @@ a:hover{ text-decoration-color:currentColor }
 .entry.in > *{ opacity:1; transform:none }
 .entry.in > *:nth-child(2){ transition-delay:.08s }
 .entry.in > *:nth-child(3){ transition-delay:.16s }
+
+/* an abstract wash in the colours of the place an entry was written */
+.entry.has-wash{ position:relative }
+.entry.has-wash::before{
+  content:"";
+  position:absolute;
+  inset:-14vh -6vw -14vh -34vw;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--wash);
+  -webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent);
+          mask-image:radial-gradient(closest-side,#000 55%,transparent);
+  opacity:.9;
+  animation:fade 1.6s var(--ease) both;
+}
+
+/* a track is just a player, so it doesn't need a screen to itself */
+.entry[data-type="music"]{ min-height:0; padding:3.5vh 0 }
 
 /* ---------- entry header ---------- */
 
@@ -438,26 +461,29 @@ a:hover{ text-decoration-color:currentColor }
 }
 
 /* ---------- where it was written ----------
-   A few OpenStreetMap tiles laid out so the spot lands in the middle,
-   desaturated to sit inside the page's own palette.
+   The home state in satellite imagery, its neighbours in grey fading out.
    ------------------------------------------ */
 
 .place{ margin:0 0 1.6rem }
-.place-map{
-  position:relative;
-  overflow:hidden;
-  border-radius:var(--r-md);
-  border:1px solid var(--paper-edge);
-  background:rgba(253,252,250,.45);
-  box-shadow:0 14px 34px -22px rgba(42,44,40,.42);
+.place-map{ position:relative; overflow:hidden; max-width:100% }
+.place-lines{ position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.place-near{
+  fill:rgba(42,44,40,.1);
+  stroke:rgba(42,44,40,.38);
+  stroke-width:.7;
+  stroke-linejoin:round;
 }
-.place-tile{
-  position:absolute;
-  width:256px; height:256px;
-  filter:saturate(.32) contrast(.92) brightness(1.04);
+.place-sat{ position:absolute; inset:0; background:rgba(42,44,40,.25) }
+.place-tile{ position:absolute; max-width:none }
+.place-home{
+  fill:none;
+  stroke:#fdfcfa;
+  stroke-width:1.4;
+  stroke-linejoin:round;
+  filter:drop-shadow(0 2px 5px rgba(42,44,40,.45));
 }
 .place-pin{
-  position:absolute; left:50%; top:50%;
+  position:absolute;
   width:11px; height:11px;
   margin:-5.5px 0 0 -5.5px;
   border-radius:50%;
@@ -561,12 +587,14 @@ a:hover{ text-decoration-color:currentColor }
   font-size:1.04rem;
   line-height:1.72;
   background:var(--paper);
-  -webkit-backdrop-filter:blur(10px);
-          backdrop-filter:blur(10px);
   border:1px solid var(--paper-edge);
-  border-radius:var(--r-lg);
+  border-radius:0;
   padding:2.2rem 2.4rem;
   box-shadow:0 18px 50px -24px rgba(42,44,40,.3);
+}
+/* on a wide screen the writing spreads across the whole feed */
+@media (min-width:1041px){
+  .prose{ max-width:none; font-size:1.1rem; padding:2.8rem 3.4rem }
 }
 .prose > :first-child{ margin-top:0 }
 .prose > :last-child{ margin-bottom:0 }
@@ -718,7 +746,6 @@ figure.shot figcaption{
   border-radius:var(--r-md);
   background:var(--paper);
   border:1px solid var(--paper-edge);
-  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   text-decoration:none;
   box-shadow:0 18px 44px -24px rgba(42,44,40,.35);
   transition:transform .4s var(--ease);
@@ -735,8 +762,28 @@ button.music-card{
 .music-card .mc-track,
 .music-card .mc-artist,
 .music-card .mc-cta{ display:block }
+/* a SoundCloud track spans the whole feed, like the writing does */
+.music:has(.sc-embed),
+.music:has(.music-card[data-sc]){ grid-template-columns:minmax(0,1fr) }
 /* SoundCloud's compact player is a lot shorter than Spotify's */
 .sc-embed{ height:166px; box-shadow:0 14px 34px -22px rgba(42,44,40,.4) }
+/* Stands in for a SoundCloud player until it's built, at the player's own
+   size, so the page doesn't jump when one swaps for the other. */
+button.music-card[data-sc]{
+  height:166px;
+  padding:1.1rem;
+  display:grid;
+  grid-template-columns:130px minmax(0,1fr);
+  grid-template-rows:auto auto 1fr;
+  column-gap:1.1rem;
+  align-content:start;
+  overflow:hidden;
+}
+button.music-card[data-sc]:hover{ transform:none }
+button.music-card[data-sc] .mc-art{
+  grid-row:1 / 4; width:130px; margin:0; border-radius:6px;
+}
+button.music-card[data-sc] .mc-cta{ align-self:end; margin:0 }
 /* a sleeve-and-record stand-in, drawn in CSS so there's no asset to manage */
 .music-card .mc-art{
   aspect-ratio:1; border-radius:12px; margin-bottom:1rem;
@@ -874,17 +921,18 @@ button.music-card{
    ============================================================ */
 
 @media (max-width:1040px){
-  :root{ --rail-w:162px }
+  :root{ --rail-w:220px }
+  .rail-card .place{ zoom:.56 }
   .rail-body{ gap:.55rem }
   .scrub{ height:50vh }
-  .dials{ --cell-h:23px; --dial-h:115px }
-  .cell button{ font-size:.68rem; padding-left:.2rem }
-  .dial[data-unit="month"] .cell button{ font-size:.6rem }
-  .dial[data-unit="day"]   .cell button{ font-size:.64rem }
-  .dial-readout{ display:none }
+  .dials{ --cell-h:26px; --dial-h:130px }
+  .cell button{ font-size:.74rem; padding-left:.2rem }
+  .dial[data-unit="month"] .cell button{ font-size:.66rem }
+  .dial[data-unit="day"]   .cell button{ font-size:.7rem }
   .essay,.music{ grid-template-columns:1fr; gap:1.8rem }
   .essay.flip .gallery{ order:0 }
   .music-embed{ max-width:26rem }
+  .sc-embed{ max-width:none }
 }
 
 /* ---- phones: the dials become a compact instrument panel up top ---- */
@@ -893,6 +941,7 @@ button.music-card{
     grid-template-columns:1fr;
     padding:0 6vw;
   }
+  .rail::after{ display:none }
   .rail{
     position:sticky; top:0;
     height:auto;
@@ -918,13 +967,15 @@ button.music-card{
   }
   /* lying flat, the present end is the right-hand one, so everything that
      ran bottom-to-top now runs left-to-right */
-  .scrub-track{ width:100%; height:2px }
+  .scrub-track{ width:100%; height:6px }
   .scrub-fill{ height:100%; width:0 }
   /* the dots drop below the line rather than sitting beside it */
   .scrub-ticks i{
     top:calc(100% + 3px);
     right:auto;
     transform:translateX(-50%);
+    width:calc(var(--dot) - (var(--dot) - 3px) * var(--near));
+    height:calc(var(--dot) + 9px * var(--near));
   }
   .scrub-ticks i.is-here{
     top:calc(100% + 2px);
@@ -950,13 +1001,7 @@ button.music-card{
     -webkit-mask-image:linear-gradient(to bottom,transparent,#000 34%,#000 66%,transparent);
             mask-image:linear-gradient(to bottom,transparent,#000 34%,#000 66%,transparent);
   }
-  .dial-window{
-    left:0; right:0;
-    border-color:rgba(42,44,40,.3);
-    background:linear-gradient(to right,rgba(253,252,250,.4),rgba(253,252,250,.12));
-  }
-  .dial-window::before{ left:0 }
-  .dial-window::after { right:0 }
+  .dial-window{ left:0; right:0 }
   .cell button{ font-size:.74rem; justify-content:center; padding:0 }
   .dial-readout{
     display:block;
@@ -1001,7 +1046,7 @@ button.music-card{
 }
 
 @media print{
-  #backdrop,#blobs,#grain,.rail,.filters,.hero-scroll{ display:none }
+  #backdrop,#blobs,#grain,.rail,.filters{ display:none }
   .layout{ grid-template-columns:1fr }
   .prose{ background:none; border:0; box-shadow:none; padding:0 }
   .entry{ min-height:0; padding:1.5rem 0; page-break-inside:avoid }
